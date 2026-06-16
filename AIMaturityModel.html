@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI-Driven Development Maturity | SDD</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#0f172a;color:#f8fafc;overflow:hidden;height:100vh}
+
+  /* Slide engine */
+  .deck{width:100vw;height:100vh;position:relative}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;justify-content:center;align-items:center;padding:60px 80px;opacity:0;transition:opacity .35s ease}
+  .slide.active{display:flex;opacity:1}
+
+  /* Nav */
+  .nav{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);display:flex;gap:8px;z-index:100}
+  .nav-dot{width:8px;height:8px;border-radius:50%;background:#475569;cursor:pointer;transition:all .2s}
+  .nav-dot.active{background:#38bdf8;transform:scale(1.3)}
+  .progress{position:fixed;top:0;left:0;height:3px;background:linear-gradient(90deg,#38bdf8,#818cf8);transition:width .35s ease;z-index:100}
+  .slide-num{position:fixed;bottom:28px;right:40px;font-size:12px;color:#475569}
+  .key-hint{position:fixed;bottom:28px;left:40px;font-size:12px;color:#334155}
+
+  /* Typography */
+  h1{font-size:clamp(2rem,4vw,3.2rem);font-weight:800;line-height:1.15;letter-spacing:-.02em}
+  h2{font-size:clamp(1.4rem,2.8vw,2.2rem);font-weight:700;line-height:1.2;letter-spacing:-.01em}
+  h3{font-size:1.1rem;font-weight:600}
+  p,li{font-size:clamp(.9rem,1.4vw,1.05rem);line-height:1.7;color:#cbd5e1}
+  strong{color:#f8fafc}
+
+  /* Slide backgrounds */
+  .bg-dark{background:#0f172a}
+  .bg-slate{background:#0f172a}
+  .bg-gradient-blue{background:linear-gradient(135deg,#0f172a 0%,#1e3a5f 100%)}
+  .bg-gradient-teal{background:linear-gradient(135deg,#0f172a 0%,#0f3a30 100%)}
+  .bg-gradient-purple{background:linear-gradient(135deg,#0f172a 0%,#2d1b4e 100%)}
+  .bg-gradient-amber{background:linear-gradient(135deg,#0f172a 0%,#3a2000 100%)}
+  .bg-gradient-red{background:linear-gradient(135deg,#0f172a 0%,#3a0f0f 100%)}
+
+  /* Pill / badge */
+  .badge{display:inline-block;padding:3px 12px;border-radius:20px;font-size:11px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+  .badge-blue{background:#1e40af22;color:#60a5fa;border:1px solid #1e40af55}
+  .badge-teal{background:#0f766e22;color:#2dd4bf;border:1px solid #0f766e55}
+  .badge-purple{background:#6d28d922;color:#a78bfa;border:1px solid #6d28d955}
+  .badge-amber{background:#b4530922;color:#fbbf24;border:1px solid #b4530955}
+  .badge-red{background:#be123c22;color:#fb7185;border:1px solid #be123c55}
+
+  /* Cards */
+  .card{background:#1e293b;border:1px solid #334155;border-radius:12px;padding:24px 28px}
+  .card-teal{border-color:#0f766e44;background:#0f766e0a}
+  .card-purple{border-color:#6d28d944;background:#6d28d90a}
+  .card-blue{border-color:#1d4ed844;background:#1d4ed80a}
+  .card-amber{border-color:#d9770644;background:#d977060a}
+  .card-red{border-color:#dc262644;background:#dc26260a}
+
+  /* Grid helpers */
+  .grid-2{display:grid;grid-template-columns:1fr 1fr;gap:24px;width:100%}
+  .grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;width:100%}
+  .grid-5{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;width:100%}
+  .col{display:flex;flex-direction:column;gap:16px}
+  .w100{width:100%}
+
+  /* Level bars */
+  .level-bar{border-radius:10px;padding:16px 20px;position:relative;overflow:hidden}
+  .l1{background:#fff1f2;border:1px solid #fecdd3}.l1 .lt{color:#881337}.l1 .ls{color:#9f1239}
+  .l2{background:#fffbeb;border:1px solid #fde68a}.l2 .lt{color:#78350f}.l2 .ls{color:#92400e}
+  .l3{background:#eff6ff;border:1px solid #bfdbfe}.l3 .lt{color:#1e3a8a}.l3 .ls{color:#1e40af}
+  .l4{background:#f0fdfa;border:1px solid #99f6e4}.l4 .lt{color:#134e4a}.l4 .ls{color:#115e59}
+  .l5{background:#f5f3ff;border:1px solid #ddd6fe}.l5 .lt{color:#4c1d95}.l5 .ls{color:#5b21b6}
+  .level-bar .ln{font-size:11px;font-weight:700;opacity:.7;text-transform:uppercase;letter-spacing:.06em;margin-bottom:4px}
+  .level-bar .lh{font-size:1rem;font-weight:700;margin-bottom:2px}
+  .level-bar .ls2{font-size:.75rem;opacity:.75}
+  .level-bar .aka{position:absolute;right:16px;top:50%;transform:translateY(-50%);font-size:.7rem;opacity:.6;font-weight:600}
+
+  /* Heat cell */
+  .heat{border-radius:8px;padding:12px 8px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:4px}
+  .heat .icon{font-size:20px}
+  .heat .hl{font-size:10px;font-weight:700}
+  .h-crit{background:#991b1b;color:#fff}
+  .h-high{background:#dc2626;color:#fff}
+  .h-med{background:#d97706;color:#fff}
+  .h-low{background:#16a34a;color:#fff}
+  .h-min{background:#15803d;color:#fff}
+
+  /* Cost bars */
+  .bar-row{display:flex;align-items:center;gap:12px;margin-bottom:10px}
+  .bar-label{font-size:12px;color:#94a3b8;width:120px;flex-shrink:0;text-align:right}
+  .bar-track{flex:1;height:12px;background:#1e293b;border-radius:6px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:6px;transition:width .6s ease}
+
+  /* Timeline */
+  .timeline{display:flex;flex-direction:column;gap:0;width:100%;position:relative}
+  .timeline::before{content:'';position:absolute;left:18px;top:20px;bottom:20px;width:2px;background:linear-gradient(180deg,#6d28d9,#c4b5fd)}
+  .tl-item{display:flex;gap:20px;padding:12px 0;position:relative}
+  .tl-dot{width:16px;height:16px;border-radius:50%;flex-shrink:0;margin-top:3px;border:2px solid #0f172a;z-index:1}
+  .tl-content h3{font-size:.95rem;font-weight:700;color:#f8fafc;margin-bottom:2px}
+  .tl-content p{font-size:.8rem;color:#94a3b8;line-height:1.5}
+  .tl-year{font-size:.7rem;font-weight:700;padding:1px 8px;border-radius:10px;color:#fff;margin-bottom:4px;display:inline-block}
+
+  /* Quote / callout */
+  .callout{border-left:4px solid;border-radius:0 8px 8px 0;padding:16px 20px;background:#1e293b}
+  .callout-teal{border-color:#0f766e}
+  .callout-amber{border-color:#d97706}
+  .callout-red{border-color:#dc2626}
+  .callout-purple{border-color:#7c3aed}
+
+  /* Tool chip */
+  .tool-chip{background:#1e293b;border:1px solid #334155;border-radius:8px;padding:10px 14px}
+  .tool-chip .tn{font-size:.85rem;font-weight:700;color:#f8fafc}
+  .tool-chip .tv{font-size:.7rem;color:#64748b;margin-bottom:4px}
+  .tool-chip .td{font-size:.75rem;color:#94a3b8;line-height:1.4}
+
+  /* Workflow step */
+  .wf-step{display:flex;align-items:center;gap:12px}
+  .wf-box{border-radius:8px;padding:10px 16px;font-size:.85rem;font-weight:600;flex:1;text-align:center}
+  .wf-human{background:#fff1f2;color:#881337;border:1px solid #fecdd3}
+  .wf-ai{background:#f0fdf4;color:#14532d;border:1px solid #bbf7d0}
+  .wf-gate{background:#fef3c7;color:#78350f;border:1px solid #fde68a}
+  .wf-out{background:#f0fdfa;color:#134e4a;border:1px solid #99f6e4}
+  .wf-arrow{color:#475569;font-size:1.2rem;flex-shrink:0}
+  .wf-agent{background:#f5f3ff;color:#4c1d95;border:1px solid #ddd6fe}
+
+  /* Table */
+  table{width:100%;border-collapse:collapse;font-size:.8rem}
+  th{background:#1e293b;color:#94a3b8;font-weight:600;padding:10px 12px;text-align:left;border-bottom:1px solid #334155}
+  td{padding:9px 12px;border-bottom:1px solid #1e293b;color:#cbd5e1;vertical-align:top}
+  tr:nth-child(even) td{background:#0f172a22}
+
+  /* Self-assess */
+  .qa-item{background:#1e293b;border:1px solid #334155;border-radius:10px;padding:16px 20px;display:flex;align-items:flex-start;gap:16px}
+  .qa-num{width:32px;height:32px;border-radius:50%;background:#334155;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.9rem;flex-shrink:0;color:#94a3b8}
+  .qa-text{font-size:.95rem;color:#cbd5e1;line-height:1.5}
+
+  /* Divider */
+  hr{border:none;border-top:1px solid #1e293b;margin:16px 0}
+
+  /* Slide-specific layouts */
+  .title-slide{text-align:center;gap:24px}
+  .section-slide{text-align:center;gap:16px}
+  .content-slide{justify-content:flex-start;padding-top:48px;gap:24px}
+
+  /* Scrollable inner */
+  .inner-scroll{overflow-y:auto;max-height:calc(100vh - 160px);width:100%;padding-right:8px}
+  .inner-scroll::-webkit-scrollbar{width:4px}
+  .inner-scroll::-webkit-scrollbar-track{background:transparent}
+  .inner-scroll::-webkit-scrollbar-thumb{background:#334155;border-radius:2px}
+</style>
+</head>
+<body>
+<div class="progress" id="progress"></div>
+
+<div class="deck" id="deck">
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 0 — TITLE
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-blue title-slide active" id="s0">
+  <div class="badge badge-blue" style="margin-bottom:8px">May 2026 · Tech Team</div>
+  <h1 style="max-width:700px;text-align:center">AI-Driven Development<br>Maturity Model</h1>
+  <p style="max-width:560px;text-align:center;font-size:1.05rem;color:#94a3b8">From vibe coding to orchestrated AI delivery — and what it means for public health software teams.</p>
+  <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap;justify-content:center">
+    <span class="badge badge-blue">Developers</span>
+    <span class="badge badge-teal">Project Managers</span>
+    <span class="badge badge-purple">Program Managers</span>
+  </div>
+  <p style="font-size:.8rem;color:#334155;margin-top:32px">← → arrow keys to navigate</p>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 1 — OPENING PROVOCATION
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s1">
+  <div class="badge badge-amber">Opening</div>
+  <h2>Where does your team sit today?</h2>
+  <p style="max-width:640px">Most teams claim Level 3–4 because they use AI tools heavily.<br>Most are actually operating at Level 1–2.</p>
+  <div class="grid-2" style="margin-top:8px">
+    <div class="callout callout-amber">
+      <h3 style="color:#fbbf24;margin-bottom:8px">The gap that matters</h3>
+      <p><strong>Tooling adoption ≠ maturity level.</strong> You can install SpecKit or BMAD and still be operating at Level 1 if the process discipline isn't there.</p>
+    </div>
+    <div class="callout callout-teal">
+      <h3 style="color:#2dd4bf;margin-bottom:8px">What this session covers</h3>
+      <p>A framework to locate where you actually are, understand what each level costs and delivers, and make a deliberate choice about where to go next.</p>
+    </div>
+  </div>
+  <div class="callout callout-purple" style="margin-top:8px;max-width:100%">
+    <p style="font-size:.95rem"><strong style="color:#a78bfa">Key question for this room:</strong> Are we being intentional about how we work with AI — or are we still prompting and hoping?</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 2 — MATURITY MODEL OVERVIEW
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-blue content-slide" id="s2">
+  <div class="badge badge-blue">Maturity Model</div>
+  <h2>Five levels of AI-driven development</h2>
+  <div class="col w100" style="gap:10px">
+    <div class="level-bar l5" style="width:100%">
+      <div class="ln" style="color:#4c1d95">Level 5</div>
+      <div class="lh" style="color:#4c1d95">AI-orchestrated delivery systems</div>
+      <div class="ls2" style="color:#5b21b6">Multi-agent teams · specialized roles · quality gates at every handoff · org-wide governance</div>
+      <div class="aka" style="color:#6d28d9">e.g. BMAD</div>
+    </div>
+    <div class="level-bar l4" style="width:90%">
+      <div class="ln" style="color:#134e4a">Level 4</div>
+      <div class="lh" style="color:#134e4a">Governed AI engineering</div>
+      <div class="ls2" style="color:#115e59">Phase-gated specs · human review checkpoints · constitution enforced · entropy constrained</div>
+      <div class="aka" style="color:#0f766e">e.g. SpecKit</div>
+    </div>
+    <div class="level-bar l3" style="width:78%">
+      <div class="ln" style="color:#1e3a8a">Level 3</div>
+      <div class="lh" style="color:#1e3a8a">Spec-driven AI development</div>
+      <div class="ls2" style="color:#1e40af">Specs as persistent memory · propose → apply → archive · changes are traceable</div>
+      <div class="aka" style="color:#1d4ed8">e.g. OpenSpec</div>
+    </div>
+    <div class="level-bar l2" style="width:64%">
+      <div class="ln" style="color:#78350f">Level 2</div>
+      <div class="lh" style="color:#78350f">AI operational literacy</div>
+      <div class="ls2" style="color:#92400e">CLAUDE.md · reusable prompts · persistent context files · intentional context engineering</div>
+    </div>
+    <div class="level-bar l1" style="width:52%">
+      <div class="ln" style="color:#881337">Level 1</div>
+      <div class="lh" style="color:#881337">Exploratory AI development</div>
+      <div class="ls2" style="color:#9f1239">Ad-hoc prompting · no persistent context · output quality depends on session luck</div>
+      <div class="aka" style="color:#be123c">vibe coding</div>
+    </div>
+  </div>
+  <div style="display:flex;gap:24px;margin-top:4px">
+    <p style="font-size:.75rem;color:#475569">Key shift 1→2: developer moves from reactive prompter to intentional context engineer.</p>
+    <p style="font-size:.75rem;color:#475569">Key shift 3→4: AI moves from creative partner to constrained executor.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 3 — MINDSET SHIFTS
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s3">
+  <div class="badge badge-blue">Maturity Model</div>
+  <h2>The mindset shift at each level</h2>
+  <p style="max-width:640px;margin-bottom:8px">Tools are secondary. These mental models are what actually change.</p>
+  <div class="col w100" style="gap:10px">
+    <div style="display:flex;gap:16px;align-items:center">
+      <span class="badge badge-red" style="width:60px;text-align:center">L1</span>
+      <div class="card" style="flex:1;padding:14px 18px"><p><strong>"AI writes code for me."</strong> Output quality depends on session luck and prompt instinct.</p></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span class="badge badge-amber" style="width:60px;text-align:center">L2</span>
+      <div class="card" style="flex:1;padding:14px 18px"><p><strong>"I engineer the context AI works in."</strong> CLAUDE.md, conventions, and prompt libraries make output repeatable.</p></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span class="badge badge-blue" style="width:60px;text-align:center">L3</span>
+      <div class="card" style="flex:1;padding:14px 18px"><p><strong>"Specs are the source of truth, not the code."</strong> Intent is documented before implementation begins.</p></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span class="badge badge-teal" style="width:60px;text-align:center">L4</span>
+      <div class="card" style="flex:1;padding:14px 18px"><p><strong>"Process prevents entropy — I govern the AI."</strong> Gates and constitution make quality systematic, not aspirational.</p></div>
+    </div>
+    <div style="display:flex;gap:16px;align-items:center">
+      <span class="badge badge-purple" style="width:60px;text-align:center">L5</span>
+      <div class="card" style="flex:1;padding:14px 18px"><p><strong>"I direct an AI team, not a single assistant."</strong> Human role shifts to director, policy setter, and exception handler.</p></div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 4 — TOOL WORKFLOWS INTRO
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-teal section-slide" id="s4">
+  <div class="badge badge-teal">Tool Workflows</div>
+  <h1 style="max-width:600px">Three tools.<br>Three approaches.</h1>
+  <p style="max-width:500px;color:#94a3b8">OpenSpec, SpecKit, and BMAD each represent a different philosophy about how humans and AI should collaborate on software.</p>
+  <div class="grid-3" style="margin-top:16px">
+    <div class="card card-blue" style="text-align:left">
+      <div class="badge badge-blue" style="margin-bottom:10px">L3</div>
+      <h3 style="color:#60a5fa;margin-bottom:6px">OpenSpec</h3>
+      <p style="font-size:.85rem">Fluid · brownfield-first<br>Propose → Apply → Archive</p>
+    </div>
+    <div class="card card-teal" style="text-align:left">
+      <div class="badge badge-teal" style="margin-bottom:10px">L4</div>
+      <h3 style="color:#2dd4bf;margin-bottom:6px">SpecKit</h3>
+      <p style="font-size:.85rem">Phase-gated · TDD enforced<br>Specify → Plan → Tasks → Implement</p>
+    </div>
+    <div class="card card-purple" style="text-align:left">
+      <div class="badge badge-purple" style="margin-bottom:10px">L5</div>
+      <h3 style="color:#a78bfa;margin-bottom:6px">BMAD</h3>
+      <p style="font-size:.85rem">Multi-agent · artifact contracts<br>Analyst → PM → Architect → Dev → QA</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 5 — OPENSPEC WORKFLOW
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s5">
+  <div class="badge badge-blue">OpenSpec — L3</div>
+  <h2>Propose → Apply → Archive</h2>
+  <p style="max-width:640px">Lightweight and fluid. No rigid gates — update any artifact at any time. Brownfield-first design.</p>
+  <div style="display:flex;flex-direction:column;gap:10px;width:100%;margin-top:8px">
+    <div class="wf-step">
+      <div class="wf-box wf-human">1 · Propose<br><span style="font-size:.75rem;font-weight:400">Write spec delta · ~250 lines · proposal + design + tasks</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-ai">2 · Apply<br><span style="font-size:.75rem;font-weight:400">AI implements against agreed spec · any artifact can update anytime</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-out">3 · Archive<br><span style="font-size:.75rem;font-weight:400">Delta merged into living spec · change folder → archive/</span></div>
+    </div>
+    <div class="wf-step" style="justify-content:center;color:#475569;font-size:.85rem">
+      ↩ next change → new folder → repeat
+    </div>
+  </div>
+  <div class="grid-2" style="margin-top:8px">
+    <div class="card card-blue">
+      <h3 style="color:#60a5fa;margin-bottom:8px">✓ Best for</h3>
+      <p style="font-size:.85rem">Solo or small teams on existing codebases. Fast iteration. Low process overhead. Teams new to SDD.</p>
+    </div>
+    <div class="card card-red">
+      <h3 style="color:#fb7185;margin-bottom:8px">⚠ Watch for</h3>
+      <p style="font-size:.85rem">No enforcement — relies on developer discipline. Skipping the archive step loses all institutional memory.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 6 — SPECKIT WORKFLOW
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s6">
+  <div class="badge badge-teal">SpecKit — L4</div>
+  <h2>Specify → Plan → Tasks → Implement</h2>
+  <p style="max-width:640px">Phase-gated with human approve/reject at every transition. TDD enforced — tests before code.</p>
+  <div style="display:flex;flex-direction:column;gap:8px;width:100%;margin-top:8px">
+    <div class="wf-step">
+      <div class="wf-box wf-ai" style="flex:.8">/speckit.specify<br><span style="font-size:.7rem;font-weight:400">AI generates spec doc</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-gate" style="flex:.5">Gate 1<br><span style="font-size:.7rem;font-weight:400">Review spec</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-ai" style="flex:.8">/speckit.plan<br><span style="font-size:.7rem;font-weight:400">Architecture + detail docs</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-gate" style="flex:.5">Gate 2<br><span style="font-size:.7rem;font-weight:400">Review plan</span></div>
+    </div>
+    <div style="text-align:center;color:#475569;font-size:1.2rem">↓ approve</div>
+    <div class="wf-step">
+      <div class="wf-box wf-ai">/speckit.tasks<br><span style="font-size:.7rem;font-weight:400">Ordered list · [P] parallel · TDD order enforced</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-ai" style="opacity:.7">/speckit.analyze<br><span style="font-size:.7rem;font-weight:400">Optional: cross-check artifacts</span></div>
+      <div class="wf-arrow">→</div>
+      <div class="wf-box wf-out">/speckit.implement<br><span style="font-size:.7rem;font-weight:400">Tests first · phase checkpoints</span></div>
+    </div>
+  </div>
+  <div class="callout callout-amber" style="margin-top:8px">
+    <p><strong style="color:#fbbf24">Key metric:</strong> A 10–30% gate reject rate is healthy. 0% means gates are rubber-stamped — process theater, not governance.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 7 — BMAD WORKFLOW
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s7">
+  <div class="badge badge-purple">BMAD — L5</div>
+  <h2>Multi-agent agile delivery</h2>
+  <p style="max-width:640px">Each agent has a role, produces a formal artifact, and hands off through a quality gate. Documentation is the source of truth.</p>
+  <div style="display:flex;align-items:center;gap:6px;width:100%;margin-top:8px;flex-wrap:wrap">
+    <div class="wf-box wf-agent" style="flex:1;min-width:90px">Analyst<br><span style="font-size:.65rem;font-weight:400">brief.md</span></div>
+    <div class="wf-box wf-gate" style="flex:.4;min-width:50px;font-size:.75rem">Gate</div>
+    <div class="wf-box wf-agent" style="flex:1;min-width:90px">PM<br><span style="font-size:.65rem;font-weight:400">prd.md</span></div>
+    <div class="wf-box wf-gate" style="flex:.4;min-width:50px;font-size:.75rem">Gate</div>
+    <div class="wf-box wf-agent" style="flex:1;min-width:90px">Architect<br><span style="font-size:.65rem;font-weight:400">architecture.md</span></div>
+    <div class="wf-box wf-gate" style="flex:.4;min-width:50px;font-size:.75rem">Gate</div>
+    <div class="wf-box wf-agent" style="flex:1;min-width:90px">Developer<br><span style="font-size:.65rem;font-weight:400">story by story</span></div>
+    <div class="wf-box wf-ai" style="flex:1;min-width:90px">QA Agent<br><span style="font-size:.65rem;font-weight:400">independent verify</span></div>
+  </div>
+  <div class="grid-2" style="margin-top:12px">
+    <div class="card card-purple">
+      <h3 style="color:#a78bfa;margin-bottom:8px">✓ Best for</h3>
+      <p style="font-size:.85rem">Team-scale delivery. Enterprise projects. When auditability and governance are non-negotiable.</p>
+    </div>
+    <div class="card card-red">
+      <h3 style="color:#fb7185;margin-bottom:8px">⚠ Watch for</h3>
+      <p style="font-size:.85rem">Token costs 5–10× higher than single-agent. Steep setup. Agent errors compound — one bad artifact poisons the chain.</p>
+    </div>
+  </div>
+  <div class="callout callout-purple" style="margin-top:8px">
+    <p><strong style="color:#a78bfa">Important:</strong> Source code is regenerable output. The artifact chain — brief → PRD → architecture → stories — is the system of record.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 8 — COST CURVE
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-amber content-slide" id="s8">
+  <div class="badge badge-amber">Cost & Value</div>
+  <h2>What each level actually costs</h2>
+  <p style="max-width:640px;margin-bottom:8px">Relative scale 0–100. L1 looks cheap — until you count the rework.</p>
+  <div class="grid-2" style="gap:32px">
+    <div>
+      <h3 style="color:#fbbf24;margin-bottom:16px">Cost dimensions by level</h3>
+      <div style="font-size:.75rem;color:#64748b;margin-bottom:8px;display:flex;justify-content:space-between"><span>Lower</span><span>Higher</span></div>
+      <!-- Rework cost bars -->
+      <p style="font-size:.8rem;color:#94a3b8;margin-bottom:4px">Rework cost</p>
+      <div class="bar-row"><div class="bar-label">L1 Vibe coding</div><div class="bar-track"><div class="bar-fill" style="width:90%;background:#dc2626"></div></div></div>
+      <div class="bar-row"><div class="bar-label">L2 In situ</div><div class="bar-track"><div class="bar-fill" style="width:55%;background:#ea580c"></div></div></div>
+      <div class="bar-row"><div class="bar-label">L3 Spec-driven</div><div class="bar-track"><div class="bar-fill" style="width:30%;background:#d97706"></div></div></div>
+      <div class="bar-row"><div class="bar-label">L4 Governed</div><div class="bar-track"><div class="bar-fill" style="width:15%;background:#16a34a"></div></div></div>
+      <div class="bar-row"><div class="bar-label">L5 Orchestrated</div><div class="bar-track"><div class="bar-fill" style="width:8%;background:#15803d"></div></div></div>
+      <hr style="margin:16px 0"/>
+      <p style="font-size:.8rem;color:#94a3b8;margin-bottom:4px">Token / API cost per feature</p>
+      <div class="bar-row"><div class="bar-label">L1–L4</div><div class="bar-track"><div class="bar-fill" style="width:35%;background:#1d4ed8"></div></div></div>
+      <div class="bar-row"><div class="bar-label">L5 (multi-agent)</div><div class="bar-track"><div class="bar-fill" style="width:85%;background:#7c3aed"></div></div></div>
+    </div>
+    <div class="col" style="gap:16px">
+      <div class="callout callout-red">
+        <h3 style="color:#fb7185;margin-bottom:6px">L1 hidden cost</h3>
+        <p style="font-size:.85rem">A 90/100 rework burden means most developer time is spent fixing or regenerating — not shipping. L1 is the most expensive level when total time is counted.</p>
+      </div>
+      <div class="callout callout-teal">
+        <h3 style="color:#2dd4bf;margin-bottom:6px">Value crossover at L3–L4</h3>
+        <p style="font-size:.85rem">Predictability begins to outpace total cost at Level 3. The gap widens significantly at L4. For solo developers, L4 is likely the optimal cost-to-value ceiling.</p>
+      </div>
+      <div class="callout callout-purple">
+        <h3 style="color:#a78bfa;margin-bottom:6px">L5 token spike</h3>
+        <p style="font-size:.85rem">Multi-agent orchestration burns 5–10× more tokens than single-agent workflows. Budget explicitly before adopting BMAD.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 9 — COMPLIANCE HEATMAP
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-red content-slide" id="s9">
+  <div class="badge badge-red">Governance & Compliance</div>
+  <h2>Risk by framework × maturity level</h2>
+  <p style="max-width:640px;margin-bottom:12px">Public health primary · Healthcare secondary · Government tertiary</p>
+  <div style="overflow-x:auto;width:100%">
+    <table>
+      <thead>
+        <tr>
+          <th>Framework</th>
+          <th style="text-align:center;background:#be123c22;color:#fb7185">L1 Exploratory</th>
+          <th style="text-align:center;background:#b4530922;color:#fbbf24">L2 In Situ</th>
+          <th style="text-align:center;background:#1d4ed822;color:#60a5fa">L3 Spec-Driven</th>
+          <th style="text-align:center;background:#0f766e22;color:#2dd4bf">L4 Governed</th>
+          <th style="text-align:center;background:#6d28d922;color:#a78bfa">L5 Orchestrated</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td><strong>HIPAA / PHI</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-high"><div class="hl">⚠ High</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-min"><div class="hl">✓ Minimal</div></div></td></tr>
+        <tr><td><strong>NIST AI RMF</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-high"><div class="hl">⚠ High</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-min"><div class="hl">✓ Minimal</div></div></td></tr>
+        <tr><td><strong>Section 508</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-min"><div class="hl">✓ Minimal</div></div></td></tr>
+        <tr><td><strong>FedRAMP / FISMA</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td></tr>
+        <tr><td><strong>CDC Standards</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-min"><div class="hl">✓ Minimal</div></div></td></tr>
+        <tr><td><strong>HL7 / FHIR</strong></td><td><div class="heat h-crit"><div class="hl">✕ Critical</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-med"><div class="hl">△ Medium</div></div></td><td><div class="heat h-low"><div class="hl">↓ Low</div></div></td><td><div class="heat h-min"><div class="hl">✓ Minimal</div></div></td></tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-red" style="margin-top:12px">
+    <p><strong style="color:#fb7185">Compliance floor for public health:</strong> Level 4 is the minimum viable level for systems touching PHI, federal reporting, or public health guidance. L1–L2 is not a defensible compliance posture.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 10 — CHANGE MANAGEMENT
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-teal content-slide" id="s10">
+  <div class="badge badge-teal">Change Management</div>
+  <h2>Moving up the maturity ladder</h2>
+  <p style="max-width:640px;margin-bottom:8px">Each transition has a trigger, a duration, and a skip risk. Don't rush the ladder.</p>
+  <div style="overflow-x:auto;width:100%">
+    <table>
+      <thead>
+        <tr>
+          <th>Transition</th>
+          <th>Trigger signal</th>
+          <th>Duration</th>
+          <th>Ready when…</th>
+          <th style="color:#fb7185">Skip risk</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><span class="badge badge-red">L1</span> → <span class="badge badge-amber">L2</span></td>
+          <td>Frustrated by inconsistent AI output across sessions</td>
+          <td style="white-space:nowrap">2–4 wks</td>
+          <td>Context files stable for 2+ sprints</td>
+          <td style="color:#fb7185;font-size:.8rem">Team never builds context discipline — specs will be vague</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-amber">L2</span> → <span class="badge badge-blue">L3</span></td>
+          <td>"How do we share AI context across people and time?"</td>
+          <td style="white-space:nowrap">3–6 wks</td>
+          <td>Specs feel like they reduce confusion, not add it</td>
+          <td style="color:#fb7185;font-size:.8rem">Most common skip — gates rubber-stamped without spec discipline</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-blue">L3</span> → <span class="badge badge-teal">L4</span></td>
+          <td>"The spec said one thing, the code does another"</td>
+          <td style="white-space:nowrap">4–8 wks</td>
+          <td>Gate reject rate 10–30%. Implementation matches spec first try.</td>
+          <td style="color:#fb7185;font-size:.8rem">Constitution is hollow — gates become process theater</td>
+        </tr>
+        <tr>
+          <td><span class="badge badge-teal">L4</span> → <span class="badge badge-purple">L5</span></td>
+          <td>"We're governed but can't parallelize work"</td>
+          <td style="white-space:nowrap">8–16 wks</td>
+          <td>Artifact chain completes 70%+ without human intervention</td>
+          <td style="color:#fb7185;font-size:.8rem">Most dangerous — agent errors compound across the whole chain</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+  <div class="callout callout-amber" style="margin-top:12px">
+    <p><strong style="color:#fbbf24">Rule for program managers:</strong> Never approve a level skip without documenting the risk assumption explicitly. Tooling adoption ≠ maturity level.</p>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 11 — LEVEL 6 HORIZON
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-purple content-slide" id="s11">
+  <div class="badge badge-purple">Level 6 — Horizon</div>
+  <h2>Autonomous AI Systems</h2>
+  <p style="max-width:640px;margin-bottom:8px">AI initiates, executes, monitors, and remediates. Not fully here yet — but the infrastructure is being built at L4–L5 today.</p>
+  <div class="grid-2" style="gap:16px">
+    <div class="col" style="gap:12px">
+      <div class="card card-teal">
+        <h3 style="color:#2dd4bf;margin-bottom:6px">🛡 Continuous compliance monitoring</h3>
+        <p style="font-size:.82rem">AI agents validate HIPAA, FHIR, and 508 in real time — not at audit time. <span style="color:#64748b">Horizon: 3–5 years for public health.</span></p>
+      </div>
+      <div class="card card-purple">
+        <h3 style="color:#a78bfa;margin-bottom:6px">🎛 Exception-only human review</h3>
+        <p style="font-size:.82rem">Routine tasks run autonomously. Humans paged only when confidence falls below threshold. <span style="color:#64748b">Horizon: 2–4 years for low-risk workflows.</span></p>
+      </div>
+      <div class="card card-blue">
+        <h3 style="color:#60a5fa;margin-bottom:6px">🔄 Self-healing incident response</h3>
+        <p style="font-size:.82rem">Systems detect and remediate their own failures. Human receives a resolution report, not an alert. <span style="color:#64748b">Horizon: 4–7 years for public health.</span></p>
+      </div>
+    </div>
+    <div class="col" style="gap:12px">
+      <div class="timeline" style="padding-left:30px">
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#6d28d9"></div>
+          <div class="tl-content"><div class="tl-year" style="background:#6d28d9">Now</div><h3>L5 teams stable</h3><p>Artifact chains reliable. QA catch rates measurable.</p></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#7c3aed"></div>
+          <div class="tl-content"><div class="tl-year" style="background:#7c3aed">1–2 yrs</div><h3>Proto-L6 emerges</h3><p>Autonomous dependency PRs, accessibility auto-fixes in health IT.</p></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#8b5cf6"></div>
+          <div class="tl-content"><div class="tl-year" style="background:#8b5cf6">3–5 yrs</div><h3>Continuous compliance</h3><p>HIPAA and FHIR validation continuous, not periodic.</p></div>
+        </div>
+        <div class="tl-item">
+          <div class="tl-dot" style="background:#a78bfa"></div>
+          <div class="tl-content"><div class="tl-year" style="background:#a78bfa">5–10 yrs</div><h3>Clinical systems</h3><p>Self-healing public health infrastructure. Full audit trail mandatory.</p></div>
+        </div>
+      </div>
+      <div class="callout callout-red">
+        <p style="font-size:.82rem"><strong style="color:#fb7185">HIPAA hard boundary:</strong> PHI + autonomous action = highest risk. Any autonomous action touching PHI requires a pre-approved, audited remediation playbook. Non-negotiable.</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 12 — SELF-ASSESSMENT
+════════════════════════════════════════════ -->
+<div class="slide bg-slate content-slide" id="s12">
+  <div class="badge badge-teal">Self-Assessment</div>
+  <h2>Where does your team actually sit?</h2>
+  <p style="max-width:640px;margin-bottom:16px">Answer these five questions honestly. No AI tools required.</p>
+  <div class="col w100" style="gap:10px">
+    <div class="qa-item"><div class="qa-num">1</div><div class="qa-text">Do you re-explain your project to AI at the start of every session?</div></div>
+    <div class="qa-item"><div class="qa-num">2</div><div class="qa-text">Does your whole team use a shared context file (CLAUDE.md, AGENTS.md, or similar)?</div></div>
+    <div class="qa-item"><div class="qa-num">3</div><div class="qa-text">Is there a spec written — and reviewed — before any code starts?</div></div>
+    <div class="qa-item"><div class="qa-num">4</div><div class="qa-text">Has a human ever rejected an AI-generated plan before implementation began?</div></div>
+    <div class="qa-item"><div class="qa-num">5</div><div class="qa-text">Could a new team member understand a past change from the repo artifacts alone?</div></div>
+  </div>
+  <div class="grid-3" style="margin-top:12px">
+    <div class="callout callout-red" style="text-align:center"><p style="font-size:.85rem"><strong>Mostly no</strong><br>L1–L2</p></div>
+    <div class="callout callout-amber" style="text-align:center"><p style="font-size:.85rem"><strong>Some yes</strong><br>L2–L3</p></div>
+    <div class="callout callout-teal" style="text-align:center"><p style="font-size:.85rem"><strong>All yes + evidence</strong><br>L4+</p></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 13 — NEXT STEPS
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-blue content-slide" id="s13">
+  <div class="badge badge-blue">Next Steps</div>
+  <h2>Three things to do this sprint</h2>
+  <div class="grid-3" style="margin-top:8px">
+    <div class="card card-blue">
+      <h3 style="color:#60a5fa;margin-bottom:10px">1 · Locate honestly</h3>
+      <p style="font-size:.85rem">Use the five self-assessment questions. Agree as a team on where you actually are — not where you want to be. Write it down.</p>
+    </div>
+    <div class="card card-teal">
+      <h3 style="color:#2dd4bf;margin-bottom:10px">2 · Pick one transition</h3>
+      <p style="font-size:.85rem">Choose the single next level up. Pilot it on one low-risk feature. Don't skip levels. Run the transition playbook for that step.</p>
+    </div>
+    <div class="card card-purple">
+      <h3 style="color:#a78bfa;margin-bottom:10px">3 · Define your compliance floor</h3>
+      <p style="font-size:.85rem">If your system touches PHI, federal reporting, or public health data — L4 is the minimum. Make that a team commitment, not an aspiration.</p>
+    </div>
+  </div>
+  <div class="callout callout-teal" style="margin-top:20px;max-width:100%">
+    <p style="font-size:.95rem"><strong style="color:#2dd4bf">Remember:</strong> The most dangerous pattern is self-declaring at L4–L5 because you adopted the tooling. Maturity is measured by whether specs exist before code, whether gates are real, and whether context persists across people and time.</p>
+  </div>
+  <div style="margin-top:20px;display:flex;gap:16px;flex-wrap:wrap">
+    <div class="badge badge-blue">Full research: SDD Maturity Level project</div>
+    <div class="badge badge-teal">Interactive artifacts: Claude.ai session</div>
+    <div class="badge badge-purple">Tools: OpenSpec · SpecKit · BMAD</div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════
+     SLIDE 14 — CLOSING
+════════════════════════════════════════════ -->
+<div class="slide bg-gradient-purple title-slide" id="s14">
+  <div class="badge badge-purple" style="margin-bottom:16px">Thank you</div>
+  <h1 style="max-width:640px;text-align:center">The question isn't<br>"Are we using AI?"</h1>
+  <p style="font-size:1.3rem;color:#a78bfa;margin-top:8px;font-style:italic">"At what level are we actually operating?"</p>
+  <hr style="border-color:#334155;width:200px;margin:24px auto"/>
+  <div style="display:flex;flex-direction:column;gap:8px;text-align:center">
+    <p style="font-size:.9rem;color:#64748b">Research & artifacts produced in Claude.ai · SDD Maturity Level project</p>
+    <p style="font-size:.9rem;color:#64748b">Frameworks: HIPAA · NIST AI RMF · Section 508 · FedRAMP · CDC · HL7/FHIR</p>
+  </div>
+</div>
+
+</div><!-- end deck -->
+
+<!-- Nav dots -->
+<div class="nav" id="nav"></div>
+<div class="slide-num" id="slideNum"></div>
+<div class="key-hint">← → to navigate</div>
+
+<script>
+  const slides = document.querySelectorAll('.slide');
+  const nav = document.getElementById('nav');
+  const progress = document.getElementById('progress');
+  const slideNum = document.getElementById('slideNum');
+  let current = 0;
+  const total = slides.length;
+
+  // Build dots
+  slides.forEach((_,i) => {
+    const d = document.createElement('div');
+    d.className = 'nav-dot' + (i===0?' active':'');
+    d.onclick = () => goTo(i);
+    nav.appendChild(d);
+  });
+
+  function goTo(n) {
+    slides[current].classList.remove('active');
+    document.querySelectorAll('.nav-dot')[current].classList.remove('active');
+    current = Math.max(0, Math.min(total-1, n));
+    slides[current].classList.add('active');
+    document.querySelectorAll('.nav-dot')[current].classList.add('active');
+    progress.style.width = ((current/(total-1))*100)+'%';
+    slideNum.textContent = (current+1) + ' / ' + total;
+  }
+
+  document.addEventListener('keydown', e => {
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') goTo(current+1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp') goTo(current-1);
+    if(e.key==='Home') goTo(0);
+    if(e.key==='End') goTo(total-1);
+  });
+
+  // Touch swipe
+  let tx = 0;
+  document.addEventListener('touchstart', e => tx = e.touches[0].clientX);
+  document.addEventListener('touchend', e => {
+    const dx = tx - e.changedTouches[0].clientX;
+    if(Math.abs(dx)>50) dx>0 ? goTo(current+1) : goTo(current-1);
+  });
+
+  goTo(0);
+</script>
+</body>
+</html>
